@@ -1,0 +1,84 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile information",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "bio": { "type": "string" },
+        "adMobAppId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "createdAt"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "Daily productivity task",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "priority": { "type": "string", "enum": ["low", "medium", "high"] },
+        "completed": { "type": "boolean" },
+        "dueTime": { "type": "string", "format": "date-time" },
+        "alarmTime": { "type": "string", "format": "date-time" },
+        "alarmEnabled": { "type": "boolean" },
+        "userId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "priority", "completed", "userId", "createdAt", "updatedAt"]
+    },
+    "Mood": {
+      "title": "Mood",
+      "description": "Daily mood entry",
+      "type": "object",
+      "properties": {
+        "mood": { "type": "string", "enum": ["happy", "sad", "stressed", "energetic", "tired"] },
+        "note": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "userId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["mood", "date", "userId", "createdAt"]
+    },
+    "Note": {
+      "title": "Note",
+      "description": "User's personal note",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "color": { "type": "string" },
+        "userId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "content", "userId", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Collection of user profiles"
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": "Task",
+      "description": "User's individual tasks"
+    },
+    "/users/{userId}/moods/{moodId}": {
+      "schema": "Mood",
+      "description": "User's daily mood entries"
+    },
+    "/users/{userId}/chatHistory/{chatId}": {
+      "schema": "object",
+      "description": "User's AI chat history"
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": "Note",
+      "description": "User's personal notes"
+    }
+  }
+}

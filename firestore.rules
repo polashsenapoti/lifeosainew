@@ -1,0 +1,97 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isVerified() { return request.auth.token.email_verified == true; }
+
+    // --- User Profiles & Data ---
+    match /users/{userId} {
+      allow get: if isSignedIn();
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if isOwner(userId) && isValidUser(incoming()) && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['name'])
+      );
+
+      function isValidUser(data) {
+        return data.keys().hasAll(['name', 'email', 'createdAt']) &&
+               data.keys().size() == 3 &&
+               data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+               data.email is string && data.email == request.auth.token.email &&
+               data.createdAt is string;
+      }
+
+      // --- Nested Tasks ---
+      match /tasks/{taskId} {
+        allow list, get: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidTask(incoming());
+        allow update: if isOwner(userId) && isValidTask(incoming()) && (
+          incoming().diff(existing()).affectedKeys().hasAny(['title', 'description', 'priority', 'completed', 'dueTime', 'updatedAt', 'alarmTime', 'alarmEnabled'])
+        );
+        allow delete: if isOwner(userId);
+
+        function isValidTask(data) {
+          return data.keys().hasAll(['title', 'priority', 'completed', 'userId', 'createdAt', 'updatedAt']) &&
+                 data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+                 data.priority in ['low', 'medium', 'high'] &&
+                 data.completed is bool &&
+                 (!('alarmTime' in data) || data.alarmTime is string) &&
+                 (!('alarmEnabled' in data) || data.alarmEnabled is bool) &&
+                 data.userId == userId &&
+                 data.createdAt is string &&
+                 data.updatedAt is string;
+        }
+      }
+
+      // --- Nested Moods ---
+      match /moods/{moodId} {
+        allow list, get: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidMood(incoming());
+        allow delete: if isOwner(userId);
+
+        function isValidMood(data) {
+          return data.keys().hasAll(['mood', 'date', 'userId', 'createdAt']) &&
+                 data.mood in ['happy', 'sad', 'stressed', 'energetic', 'tired'] &&
+                 data.userId == userId &&
+                 data.date is string &&
+                 data.createdAt is string;
+        }
+      }
+
+      // --- Nested Chat History ---
+      match /chatHistory/{chatId} {
+        allow list, get: if isOwner(userId);
+        allow create: if isOwner(userId);
+        allow delete: if isOwner(userId);
+      }
+
+      // --- Nested Notes ---
+      match /notes/{noteId} {
+        allow list, get: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidNote(incoming());
+        allow update: if isOwner(userId) && isValidNote(incoming()) && (
+          incoming().diff(existing()).affectedKeys().hasAny(['title', 'content', 'color', 'updatedAt'])
+        );
+        allow delete: if isOwner(userId);
+
+        function isValidNote(data) {
+          return data.keys().hasAll(['title', 'content', 'userId', 'createdAt', 'updatedAt']) &&
+                 data.title is string && data.title.size() <= 200 &&
+                 data.content is string && data.content.size() <= 10000 &&
+                 data.userId == userId &&
+                 data.createdAt is string &&
+                 data.updatedAt is string;
+        }
+      }
+    }
+  }
+}
